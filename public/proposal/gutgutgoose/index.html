@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>GutGutGoose data proposal</title>
+<meta name="description" content="A proposal from Ronak Thakker: a customer-journey data model and funnel, retention and outcomes analytics for GutGutGoose.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout idea: one left-aligned column of sections on a cool lab-paper ground; table and column names in mono so the data model reads like a real schema. */
+:root{--bg:#F2F5F3;--surface:#FFFFFF;--ink:#13282C;--muted:#4E6367;--line:#D5DEDA;--accent:#0E6F6B;--warm:#B4530F;--tint:#E3EEEB;--display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;--body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0F1B1E;--surface:#16272B;--ink:#E8F0EE;--muted:#9DB2B5;--line:#2A3F44;--accent:#5CC9C0;--warm:#F0A15E;--tint:#1C3237}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0F1B1E;--surface:#16272B;--ink:#E8F0EE;--muted:#9DB2B5;--line:#2A3F44;--accent:#5CC9C0;--warm:#F0A15E;--tint:#1C3237}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding-left:24px;padding-right:24px}
+section{padding-top:56px;padding-bottom:56px;border-top:1px solid var(--line)}
+h1,h2,h3{font-family:var(--display);line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:clamp(1.7rem,3.4vw,2.4rem);font-weight:700;letter-spacing:-0.01em}
+h3{font-size:1.15rem;font-weight:700}
+p{margin:0;max-width:65ch}
+a{color:var(--accent)}a:focus-visible{outline:2px solid var(--warm);outline-offset:3px}
+.eyebrow{font-family:var(--mono);font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.muted{color:var(--muted)}
+.stack{display:flex;flex-direction:column;gap:20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{padding-top:64px;padding-bottom:56px}
+.hero h1{font-size:clamp(2.3rem,6vw,4rem);font-weight:700;letter-spacing:-0.02em;max-width:17ch}
+.hero .lede{font-size:1.2rem;max-width:56ch}
+.hero .by{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font-size:.95rem}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-block;padding:12px 20px;border-radius:8px;font-weight:600;text-decoration:none;border:1px solid var(--accent)}
+.btn.primary{background:var(--accent);color:var(--bg)}
+.btn.ghost{color:var(--accent)}
+.note{font-size:.9rem;padding:12px 16px;background:var(--tint);border-radius:8px;max-width:65ch}
+</style>
+<header class="wrap hero stack">
+  <span class="eyebrow">Proposal for GutGutGoose</span>
+  <h1>Know where every customer is between swab and retest</h1>
+  <p class="lede">Two pieces of data work built on the journey you already run. The first gives you one reliable record of each customer. The second uses it to show where people drop off and whether the formulas are working.</p>
+  <div class="by muted"><span>From Ronak Thakker</span><span>New York</span><span>December 2026</span></div>
+  <div class="btns">
+    <a class="btn primary" href="#model">See the data model</a>
+    <a class="btn ghost" href="#analytics">See the analytics</a>
+  </div>
+  <p class="note">This is written from your public site only. I have not seen your data or systems, so the table names and stages below are a starting sketch to correct together.</p>
+</header>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;list-style:none;margin:0;padding:0}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.step .n{font-family:var(--mono);font-size:.8rem;color:var(--warm)}
+.step .name{font-family:var(--display);font-weight:700;font-size:1.05rem;letter-spacing:.02em;text-transform:uppercase}
+.step ul{margin:0;padding:0;list-style:none;font-family:var(--mono);font-size:.78rem;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+@media (max-width:900px){.steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:520px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="wrap stack" id="journey">
+  <span class="eyebrow">The starting point</span>
+  <h2>Your six steps already describe the data</h2>
+  <p>Your site names the journey as Sequence, Formulate, Start, Retest, Rebuild and Continue. Each step produces events that probably live in different places today: checkout, the lab, fulfilment and billing. Joined per customer, they answer most of the questions further down this page.</p>
+  <ol class="steps">
+    <li class="step"><span class="n">01</span><span class="name">Sequence</span><ul><li>kit_ordered</li><li>kit_shipped</li><li>swab_received</li><li>sequencing_done</li></ul></li>
+    <li class="step"><span class="n">02</span><span class="name">Formulate</span><ul><li>model_run</li><li>report_sent</li><li>formula_ready</li></ul></li>
+    <li class="step"><span class="n">03</span><span class="name">Start</span><ul><li>plan_started</li><li>first_shipment</li></ul></li>
+    <li class="step"><span class="n">04</span><span class="name">Retest</span><ul><li>retest_kit_sent</li><li>retest_received</li></ul></li>
+    <li class="step"><span class="n">05</span><span class="name">Rebuild</span><ul><li>formula_revised</li></ul></li>
+    <li class="step"><span class="n">06</span><span class="name">Continue</span><ul><li>renewed</li><li>paused</li><li>cancelled</li><li>refund_issued</li></ul></li>
+  </ol>
+</section>
+
+<style>
+.part{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:40px;align-items:start}
+.get{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+.get li{padding-left:22px;position:relative}
+.get li::before{content:"";position:absolute;left:0;top:.62em;width:10px;height:2px;background:var(--warm)}
+.schema{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.schema h3{grid-column:1/-1;font-family:var(--mono);font-size:.8rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tbl{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-family:var(--mono);font-size:.8rem;line-height:1.5}
+.tbl .th{padding:10px 14px;font-weight:500;display:flex;justify-content:space-between;gap:8px;align-items:center;overflow-wrap:anywhere}
+.tbl.fact .th{background:var(--accent);color:var(--bg)}
+.tbl.dim .th{background:var(--tint);color:var(--ink)}
+.tbl .tag{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;opacity:.85;flex:none}
+.tbl ul{margin:0;padding:10px 14px 12px;list-style:none;color:var(--muted);overflow-wrap:anywhere}
+@media (max-width:860px){.part{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:480px){.schema{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap" id="model">
+  <div class="part">
+    <div class="stack">
+      <span class="eyebrow">Part 1</span>
+      <h2>A customer-journey data model</h2>
+      <p>One modelled set of tables in a warehouse, arranged as a star schema. Fact tables record what happened and when. Dimension tables describe the customer, the kit, the formula and the date.</p>
+      <p>I work with a star schema in my current job and know how to implement one, so this is a build I can carry from design through to working tables.</p>
+      <p>The grain matters most. One row per journey event means any question about timing or drop-off becomes a simple query instead of a spreadsheet project.</p>
+      <h3>What you get</h3>
+      <ul class="get">
+        <li>Clean, documented tables that checkout, lab, fulfilment and billing data all load into</li>
+        <li>A single customer ID that links a kit, a sequencing result, a formula and a subscription</li>
+        <li>Automated checks that flag missing or duplicate events before they reach a report</li>
+        <li>A scheduled refresh, on the tools you already use where possible</li>
+      </ul>
+    </div>
+    <div class="schema" aria-label="Sketch of the proposed star schema">
+      <h3>Facts: what happened</h3>
+      <div class="tbl fact"><div class="th">fact_journey_event<span class="tag">fact</span></div><ul><li>customer_key</li><li>kit_key</li><li>event_type</li><li>event_at</li><li>days_since_prev</li></ul></div>
+      <div class="tbl fact"><div class="th">fact_subscription_month<span class="tag">fact</span></div><ul><li>customer_key</li><li>formula_key</li><li>month_number</li><li>status</li><li>revenue</li></ul></div>
+      <div class="tbl fact"><div class="th">fact_order<span class="tag">fact</span></div><ul><li>customer_key</li><li>product</li><li>amount</li><li>ordered_at</li></ul></div>
+      <div class="tbl fact"><div class="th">fact_checkin<span class="tag">fact</span></div><ul><li>customer_key</li><li>formula_key</li><li>symptom</li><li>score</li><li>checked_at</li></ul></div>
+      <h3>Dimensions: who and what</h3>
+      <div class="tbl dim"><div class="th">dim_customer<span class="tag">dim</span></div><ul><li>country</li><li>signup_channel</li><li>first_order_cohort</li></ul></div>
+      <div class="tbl dim"><div class="th">dim_formula<span class="tag">dim</span></div><ul><li>version</li><li>strain_count</li><li>built_from_kit</li></ul></div>
+      <div class="tbl dim"><div class="th">dim_kit<span class="tag">dim</span></div><ul><li>kit_type (first, retest)</li><li>lab_batch</li></ul></div>
+      <div class="tbl dim"><div class="th">dim_date<span class="tag">dim</span></div><ul><li>day, week, month</li><li>plan_month</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.funnel{display:flex;flex-direction:column;gap:10px}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}
+.bar{height:44px;border-radius:6px;background:var(--accent);color:var(--bg);display:flex;align-items:center;padding:0 14px;font-weight:600;font-size:.92rem;white-space:nowrap;min-width:max-content}
+.q{font-size:.95rem;color:var(--muted)}
+.cap{font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.card p{font-size:.95rem;color:var(--muted)}
+.card .k{font-family:var(--mono);font-size:.78rem;color:var(--warm);letter-spacing:.06em;text-transform:uppercase}
+@media (max-width:860px){.cards{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:620px){.frow{grid-template-columns:minmax(0,1fr);gap:4px}.bar{width:auto!important}}
+</style>
+<section class="wrap stack" id="analytics">
+  <span class="eyebrow">Part 2</span>
+  <h2>Funnel, retention and outcomes analytics</h2>
+  <p>With the model in place, a small set of dashboards and a written readout answer the questions that decide a subscription business. Each stage below pairs with the question it raises.</p>
+  <div class="funnel" role="img" aria-label="Illustrative funnel from test purchase to month four renewal. Bar lengths are a sketch and do not represent GutGutGoose data.">
+    <div class="frow"><div class="bar" style="width:100%">Test purchased</div><div class="q">Which channels and which quiz answers bring buyers?</div></div>
+    <div class="frow"><div class="bar" style="width:88%">Swab returned</div><div class="q">How many kits never come back, and after how long?</div></div>
+    <div class="frow"><div class="bar" style="width:82%">Formula ready</div><div class="q">How long does the lab and modelling step take?</div></div>
+    <div class="frow"><div class="bar" style="width:62%">Plan started</div><div class="q">What share of test buyers convert to the monthly plan?</div></div>
+    <div class="frow"><div class="bar" style="width:46%">Month 3 retest</div><div class="q">Who sends the retest back, and who goes quiet?</div></div>
+    <div class="frow"><div class="bar" style="width:38%">Month 4 renewal</div><div class="q">Do people leave at the guarantee point or stay?</div></div>
+  </div>
+  <p class="cap">Illustrative shape only. Bar lengths are a sketch, not your numbers.</p>
+  <div class="cards">
+    <div class="card"><span class="k">Funnel</span><h3>Where people drop off</h3><p>Conversion at each stage, time between stages, and the same view split by country, channel and cohort.</p></div>
+    <div class="card"><span class="k">Retention</span><h3>Who stays and why</h3><p>Monthly retention curves, churn around the three-month retest, refunds, and revenue per customer over time.</p></div>
+    <div class="card"><span class="k">Outcomes</span><h3>Whether formulas work</h3><p>Short symptom check-ins linked to each person's formula and retest result, so you can show change over time with your own data.</p></div>
+  </div>
+  <p>The outcomes piece is the one I would protect most carefully. Check-ins and sequencing results are health data. I would work with de-identified customer IDs inside your systems, and the analysis would describe groups of customers, never a named person. If you do not collect check-ins yet, I would help design a short one that fits the start, monthly and retest moments.</p>
+</section>
+
+<style>
+.phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;margin:0;padding:0;counter-reset:ph}
+.phases li{counter-increment:ph;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:8px}
+.phases li::before{content:"0" counter(ph);font-family:var(--mono);font-size:.8rem;color:var(--warm)}
+.phases p{font-size:.95rem;color:var(--muted)}
+@media (max-width:860px){.phases{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap stack" id="how">
+  <span class="eyebrow">How it would run</span>
+  <h2>Three steps, starting read-only</h2>
+  <ol class="phases">
+    <li><h3>Look</h3><p>A walkthrough of where order, lab, fulfilment and billing data live today. Read-only access. I come back with a corrected version of the schema above.</p></li>
+    <li><h3>Build</h3><p>The model, the loading jobs and the checks. You see the first joined customer timeline early, before any dashboard work.</p></li>
+    <li><h3>Read</h3><p>Dashboards for funnel, retention and outcomes, plus a short written readout of what the numbers say and what I would test next.</p></li>
+  </ol>
+</section>
+
+<style>
+.seen{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;font-size:.95rem}
+.seen li{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+footer{padding-top:28px;padding-bottom:48px;font-size:.85rem;border-top:1px solid var(--line)}
+</style>
+<section class="wrap stack" id="notes">
+  <span class="eyebrow">Two small things on your site</span>
+  <p class="muted">Both may be intentional. I mention them because I read closely.</p>
+  <ul class="seen">
+    <li>The page description mentions a 180-day money-back guarantee, while the pricing section describes it as after three months of probiotics.</li>
+    <li>One section says a formula has 4 or 12 strains, and two others say 8 to 20.</li>
+  </ul>
+</section>
+
+<footer class="wrap muted">An independent proposal prepared by Ronak Thakker. Not affiliated with GutGutGoose.</footer>
+
+</body>
+</html>
